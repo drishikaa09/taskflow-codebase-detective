@@ -23,7 +23,7 @@ once findings are verified (Step 5).
 | FUNC-07 | Deleting a project leaves orphaned tasks | Claude review | VERIFIED code fact | `projectController.js` / `deleteProject` | TBD | Candidate |
 | FUNC-08 | Comments can be added to nonexistent tasks | Claude review | VERIFIED code fact | `taskController.js` / `addComment` | TBD | Candidate |
 | FUNC-09 | Email case handling at register/login | Claude review | UNKNOWN | `authController.js` / `register`, `login`; `User.js` | TBD | Candidate |
-| FUNC-10 | Frontend renders blank page: "React is not defined" | Baseline run (Claude review) | VERIFIED symptom (Console: `ReferenceError: React is not defined at App (App.jsx:93:3)`); root cause strongly supported | `client/vite.config.js` (`plugins: [react]` — plugin not called); `client/src/App.jsx` (no React import) | TBD — likely Critical (blocks all UI testing) | Candidate |
+| FUNC-10 | Frontend renders blank page: "React is not defined" | Baseline run (Claude review) | VERIFIED (symptom and root cause, confirmed by fix) | `client/vite.config.js` (`plugins: [react]` — plugin not called) | Critical (blocked all UI testing) | Fixed & Tested (commit 31ea302) |
  
 ### Notes
  

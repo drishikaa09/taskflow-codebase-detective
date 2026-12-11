@@ -233,3 +233,66 @@ This cannot be proven now and remains UNKNOWN.
 - Check for leftover processes (`netstat -ano`) before starting servers.
 - Keep track of which terminal runs which server.
  
+---
+
+## Entry 004 — Fix FUNC-10: React plugin not called in Vite config
+
+**Date:** 2026-12-11
+**Methodology step:** Steps 7–9 (Plan, Fix, Test) for one issue
+**AI tools used:** Local AI agent in VS Code (applied the change), Claude (plan and review)
+**Code changes:** `client/vite.config.js` — 1 line
+
+### Why this was fixed before the remaining audits (justified exception)
+
+FUNC-10 made the whole frontend render a blank page, so no frontend behaviour
+could be observed or verified. The remaining audits are code-reading tasks, but
+Step 5 (Verify) needs a working UI. Fixing this blocker first was a deliberate,
+recorded exception to the step order.
+
+### Plan
+
+| Item | Detail |
+|---|---|
+| Root cause | `plugins: [react]` passed the plugin function without calling it, so `@vitejs/plugin-react`'s automatic JSX runtime was never applied |
+| Fix chosen | `plugins: [react()]` (fixes the root cause) |
+| Fix rejected | Adding `import React` to `App.jsx` (hides the symptom; plugin still broken) |
+| Risk | Very low: config only, no logic, API or database change |
+
+### Prompt given to the agent (summary)
+
+Fix FUNC-10 only: change that one line. Do not edit any other file, add React
+imports, install packages, start/stop servers, or commit. Report `git diff`,
+the `npm run build` result, and `git status`.
+
+### Agent output
+
+- Diff: exactly one line changed in `client/vite.config.js`.
+- `npm run build`: success (Vite v5.4.21, 94 modules transformed, exit code 0).
+- `git status`: only `client/vite.config.js` modified.
+
+### My verification
+
+| Test | Result | Status |
+|---|---|---|
+| Reviewed diff myself | One line, as planned | PASS |
+| Restarted Vite, opened `localhost:5173` | Login page renders (top bar, form) | PASS |
+| Clicked Sign in (empty database) | "Invalid email or password" shown | PASS (expected; proves frontend → backend → MongoDB chain works) |
+
+The blank page is gone, which confirms the root cause.
+
+### Commit
+
+`31ea302 fix(client): call React plugin in vite config (FUNC-10)`
+
+### Side observation
+
+The VS Code Copilot panel showed "1 background command running" started by an
+AI agent. This supports the Entry 003 assumption that leftover processes came
+from agents running servers in background shells. From now on, servers run only
+in my own terminals.
+
+### Lesson
+
+Proving a root cause means fixing it and watching the symptom disappear. The
+smallest root-cause fix (two characters) was preferred over a workaround that
+would have hidden the real problem.

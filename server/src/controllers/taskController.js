@@ -41,7 +41,12 @@ export async function updateTask(req, res) {
   if (!existingTask) return res.status(404).json({ message: "Task not found" });
   const project = await Project.findById(existingTask.project);
   if (!hasProjectAccess(req.user, project)) return res.status(403).json({ message: "Forbidden" });
-  const task = await Task.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const allowedFields = ["title", "description", "status", "priority", "assignee", "dueDate"];
+  const update = {};
+  for (const field of allowedFields) {
+    if (req.body?.[field] !== undefined) update[field] = req.body[field];
+  }
+  const task = await Task.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
   if (!task) return res.status(404).json({ message: "Task not found" });
   res.json(task);
 }

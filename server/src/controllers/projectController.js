@@ -21,7 +21,12 @@ export async function updateProject(req, res) {
   if (!isAdmin(req.user) && !isProjectOwner(req.user, existingProject)) {
     return res.status(403).json({ message: "Forbidden" });
   }
-  const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const allowedFields = ["name", "description", "members"];
+  const update = {};
+  for (const field of allowedFields) {
+    if (req.body?.[field] !== undefined) update[field] = req.body[field];
+  }
+  const project = await Project.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
   if (!project) return res.status(404).json({ message: "Project not found" });
   res.json(project);
 }

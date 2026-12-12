@@ -346,3 +346,77 @@ Checked and found clean: `register` cannot set `role`; passwords are bcrypt-hash
 An AI audit that returns "nothing found" is not evidence that nothing is wrong.
 Two audits in a row (functional and security) missed real issues the review
 found, so independent review of AI output is a required step, not optional.
+
+## Entry 007 — Security fix: SEC-01 Broken access control
+
+**Date:** 2026-12-12  
+**Step:** Security fix and verification (SEC-01)  
+**Tool:** Claude Code
+
+**Task:** Fix the broken access control issue identified during the Step 4b security audit.
+
+**Approach:**
+- Reviewed the approved implementation plan before making changes.
+- Added project-level access checks based on ownership, project membership, and admin role.
+- Restricted task access to users who can access the task's parent project.
+- Restricted project editing and deletion to the project owner or an admin.
+- Added appropriate `403 Forbidden` and `404 Not Found` responses without changing successful response shapes.
+
+**Files changed:**
+- `server/src/controllers/taskController.js`
+- `server/src/controllers/projectController.js`
+
+**Verification:**
+- Ran the SEC-01 verification script.
+- Confirmed that unauthorized users could no longer list, read, update, or delete tasks belonging to inaccessible projects.
+- Confirmed that users could not create tasks in projects they could not access.
+- Confirmed that non-owners could not rename or delete projects.
+- Confirmed that project owners and admins retained the permitted access.
+- Confirmed that comments on nonexistent tasks returned `404 Not Found`, also addressing FUNC-08.
+
+**Result:** SEC-01 fixed and verified. FUNC-08 was also fixed and verified as part of this change.
+
+**Commit:** Changes committed after implementation and verification. Commit hash not recorded here.
+
+## Entry 008 — Security fix: SEC-02 Mass assignment
+
+**Date:** 2026-12-12  
+**Step:** Security fix and verification (SEC-02)  
+**Tool:** Claude Code
+
+**Task:** Fix the mass assignment vulnerability identified during the Step 4b security audit.
+
+**Approach:**
+- Replaced direct use of `req.body` in task and project update operations with explicit allow-lists.
+- Only permitted fields are copied into the update object.
+- Protected fields such as `createdBy`, `owner`, and other server-controlled fields can no longer be modified through update requests.
+- Kept the implementation inline without introducing a shared helper or changing unrelated functionality.
+
+**Allowed task update fields:**
+- `title`
+- `description`
+- `status`
+- `priority`
+- `assignee`
+- `dueDate`
+
+**Allowed project update fields:**
+- `name`
+- `description`
+- `members`
+
+**Files changed:**
+- `server/src/controllers/taskController.js`
+- `server/src/controllers/projectController.js`
+
+**Verification:**
+- Ran syntax checks on both modified controller files.
+- Ran the SEC-02 verification script.
+- Confirmed that protected task fields such as `createdBy`, `project`, and `createdAt` could not be overwritten.
+- Confirmed that the project owner could not be reassigned through an update request.
+- Confirmed that permitted task and project fields could still be updated.
+- Confirmed that existing authorization checks continued to work.
+
+**Result:** SEC-02 fixed and verified.
+
+**Commit:** Changes committed after implementation and verification. Commit hash not recorded here.

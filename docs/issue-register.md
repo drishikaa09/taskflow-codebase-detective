@@ -13,12 +13,12 @@ once findings are verified (Step 5).
 |---|---|---|---|---|---|---|
 | FUNC-01 | `pending` count includes in-progress tasks | AI agent | VERIFIED code fact; unclear if a bug (frontend never displays `pending`) | `dashboardController.js` / `getDashboard` | TBD | Candidate |
 | FUNC-02 | Dashboard stats and task list count different tasks | AI agent | VERIFIED code fact; effect SUSPECTED | `dashboardController.js` / `getDashboard`; `taskController.js` / `listTasks` | TBD | Candidate |
-| FUNC-03 | Malformed IDs may crash the backend (unhandled async errors) | Claude review | SUSPECTED | `taskController.js`, `projectController.js`, `dashboardController.js` (no try/catch) | TBD | Candidate |
-| FUNC-04 | Logged-in user lost on page refresh | Claude review | VERIFIED code fact; effect SUSPECTED | `App.jsx` / `App` (`useState(null)`) | TBD | Candidate |
-| FUNC-05 | Error messages never clear after later success | Claude review | VERIFIED | `App.jsx` / `Dashboard`, `Login` | TBD | Candidate |
+| FUNC-03 | Malformed IDs crash the backend (unhandled async errors) | Claude review + Step 5 runtime verification | VERIFIED; malformed task ID caused ECONNRESET and backend stopped responding | `taskController.js`, `projectController.js`, `dashboardController.js` | TBD | Verified |
+| FUNC-04 | Logged-in user lost on page refresh | Claude review + manual browser verification | VERIFIED; hard refresh returns authenticated user to login page while backend is running | `App.jsx` / `App` (`useState(null)`) | TBD | Verified |
+| FUNC-05 | Error messages never clear after later success | Claude review + manual browser verification | REJECTED; error message clears correctly after successful login | `App.jsx` / `Dashboard`, `Login` | TBD | Rejected |
 | FUNC-06 | Users with no projects cannot create tasks | Claude review | SUSPECTED | `App.jsx` / `Dashboard.addTask`; `taskController.js` / `createTask` | TBD | Candidate |
 | FUNC-07 | Deleting a project leaves orphaned tasks | Claude review | VERIFIED code fact | `projectController.js` / `deleteProject` | TBD | Candidate |
-| FUNC-08 | Comments can be added to nonexistent tasks | Claude review | VERIFIED code fact | `taskController.js` / `addComment` | TBD | Candidate |
+| FUNC-08 | Comments can be added to nonexistent tasks | Claude review | VERIFIED; fixed and runtime-tested as part of SEC-01 | `taskController.js` / `addComment` | TBD | Fixed & Tested (SEC-01) |
 | FUNC-09 | Email case handling at register/login | Claude review | UNKNOWN | `authController.js` / `register`, `login`; `User.js` | TBD | Candidate |
 | FUNC-10 | Frontend renders blank page: "React is not defined" | Baseline run (Claude review) | VERIFIED (symptom and root cause, confirmed by fix) | `client/vite.config.js` (`plugins: [react]` — plugin not called) | Critical (blocked all UI testing) | Fixed & Tested (commit 31ea302) |
 
@@ -45,8 +45,8 @@ candidates below. All are Candidates until verified in Step 5 (needs seeded data
 
 | ID | Title | Source | Label | File / function | Severity | Status |
 |---|---|---|---|---|---|---|
-| SEC-01 | Broken access control: any logged-in user can read, edit or delete any task, project or comment (confirms OBS-E) | Claude review | VERIFIED code fact; effect SUSPECTED until tested | `taskController.js` (`listTasks`, `updateTask`, `deleteTask`, `getComments`, `addComment`, `createTask`); `projectController.js` (`updateProject`, `deleteProject`) | TBD | Candidate |
-| SEC-02 | Mass assignment: `req.body` passed straight to `findByIdAndUpdate`, so `owner`, `members`, `createdBy`, `project`, `assignee` can be overwritten | Claude review | VERIFIED code fact; effect SUSPECTED | `taskController.js` / `updateTask`; `projectController.js` / `updateProject` | TBD | Candidate |
+| SEC-01 | Broken access control | Claude review + runtime verification | VERIFIED; unauthorized access blocked by ownership, membership and admin checks | `taskController.js` / `projectController.js` | TBD | Fixed & Tested |`projectController.js` (`updateProject`, `deleteProject`) | TBD | Candidate |
+| SEC-02 | Mass assignment | Claude review + runtime verification | VERIFIED; explicit allow-lists now restrict editable fields | `taskController.js` / `projectController.js` | TBD | Fixed & Tested |
 | SEC-03 | NoSQL operator injection and regex abuse in user-controlled query/body values | Claude review | SUSPECTED | `taskController.js` / `listTasks` (`$regex: req.query.search`, `req.query.status/project`); `authController.js` / `login`, `register` (`findOne({ email })`) | TBD | Candidate |
 | SEC-04 | No rate limiting or brute-force protection on login/register | Claude review | VERIFIED (no limiter in `server.js` or routes) | `server.js`, `authRoutes.js` | TBD | Candidate |
 | SEC-05 | CORS reflects any origin with credentials; `CLIENT_URL` defined but never used | Claude review | VERIFIED | `server.js` (`cors({ origin: true, credentials: true })`) | TBD | Candidate |
@@ -65,12 +65,19 @@ candidates below. All are Candidates until verified in Step 5 (needs seeded data
 
 ### Notes
 
-- SEC-01 and FUNC-02 share a root cause (unscoped queries). Decide at Step 6 whether to merge.
-- SEC-03 is lower impact than it looks: login still requires a valid bcrypt match, so operator injection alone does not bypass authentication. This needs a runtime test.
-- Overlap: OBS-B and OBS-E are now covered by SEC-10 and SEC-01; OBS-C (listening on all interfaces) is still open.
+- SEC-01 and FUNC-02 share a root cause (unscoped queries). SEC-01 has been fixed and runtime-tested. FUNC-02 was confirmed during Step 5; its remaining classification and severity will be decided at Step 6.
+- SEC-03 was runtime-tested during Step 5. Operator injection was confirmed, but login still required a valid bcrypt password match, so this was not a complete authentication bypass.
+- Overlap: OBS-B and OBS-E are covered by SEC-10 and SEC-01 respectively. OBS-C (listening on all interfaces) remains recorded for Step 6 review.
 
 ## Missing-feature audit (Step 4c)
-_Not started._
+
+Missing-feature audit completed. Eight findings (MISS-01 to MISS-08) were
+identified, reviewed and documented. Findings are classified as PROMISED or
+EXPECTED based on the README. Their priority and implementation decisions
+remain for Step 6.
 
 ## Performance audit (Step 4d)
-_Not started._
+
+Performance audit completed. Seven findings (PERF-01 to PERF-07) were
+identified and reviewed by Claude. All seven are VERIFIED code-level
+findings; performance impact has not yet been benchmarked.

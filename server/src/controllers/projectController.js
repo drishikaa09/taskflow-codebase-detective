@@ -1,4 +1,5 @@
 import Project from "../models/Project.js";
+import { isAdmin, isProjectOwner } from "../utils/accessControl.js";
 
 export async function listProjects(req, res) {
   const projects = await Project.find({ $or: [{ owner: req.user._id }, { members: req.user._id }] })
@@ -15,12 +16,22 @@ export async function createProject(req, res) {
 }
 
 export async function updateProject(req, res) {
+  const existingProject = await Project.findById(req.params.id);
+  if (!existingProject) return res.status(404).json({ message: "Project not found" });
+  if (!isAdmin(req.user) && !isProjectOwner(req.user, existingProject)) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
   const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
   if (!project) return res.status(404).json({ message: "Project not found" });
   res.json(project);
 }
 
 export async function deleteProject(req, res) {
+  const existingProject = await Project.findById(req.params.id);
+  if (!existingProject) return res.status(404).json({ message: "Project not found" });
+  if (!isAdmin(req.user) && !isProjectOwner(req.user, existingProject)) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
   const project = await Project.findByIdAndDelete(req.params.id);
   if (!project) return res.status(404).json({ message: "Project not found" });
   res.json({ message: "Project deleted" });
